@@ -213,21 +213,89 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Reset de todas as reservas (mantém a lista de presentes intacta).
-// Usado pela página escondida /admin.html — exige a senha em ADMIN_KEY.
-app.post("/api/admin/reset-claims", (req, res) => {
+function checkAdminKey(req, res) {
   const providedKey = (req.headers["x-admin-key"] || "").trim();
   const adminKey = process.env.ADMIN_KEY;
 
   if (!adminKey) {
-    return res.status(500).json({ error: "ADMIN_KEY não configurada no servidor." });
+    res.status(500).json({ error: "ADMIN_KEY não configurada no servidor." });
+    return false;
   }
   if (providedKey !== adminKey) {
-    return res.status(401).json({ error: "Senha incorreta." });
+    res.status(401).json({ error: "Senha incorreta." });
+    return false;
   }
+  return true;
+}
 
+function slugify(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+// Reset de todas as reservas (mantém a lista de presentes intacta).
+// Usado pela página escondida /admin.html — exige a senha em ADMIN_KEY.
+app.post("/api/admin/reset-claims", (req, res) => {
+  if (!checkAdminKey(req, res)) return;
   const removed = db.prepare("DELETE FROM claims").run().changes;
   res.json({ ok: true, removed });
+});
+
+// Lista de categorias já existentes (para o formulário de adicionar produto).
+app.get("/api/admin/categories", (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+  const rows = db
+    .prepare("SELECT DISTINCT category FROM items ORDER BY category ASC")
+    .all();
+  res.json({ categories: rows.map((r) => r.category) });
+});
+
+// Adiciona um novo produto à lista.
+app.post("/api/admin/items", (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+
+  const { name, category } = req.body || {};
+  if (!name || !name.trim() || !category || !category.trim()) {
+    return res.status(400).json({ error: "Nome e categoria são obrigatórios." });
+  }
+
+  let id = slugify(name);
+  if (!id) {
+    return res.status(400).json({ error: "Nome inválido." });
+  }
+  const existing = db.prepare("SELECT id FROM items WHERE id = ?").get(id);
+  if (existing) {
+    id = `${id}_${Date.now()}`;
+  }
+
+  const maxOrder = db.prepare("SELECT MAX(sort_order) AS m FROM items").get().m || 0;
+
+  db.prepare(
+    "INSERT INTO items (id, name, category, sort_order) VALUES (?, ?, ?, ?)"
+  ).run(id, name.trim(), category.trim(), maxOrder + 1);
+
+  res.json({ ok: true, id, name: name.trim(), category: category.trim() });
+});
+
+// Remove um produto (e a reserva associada, se houver).
+app.delete("/api/admin/items/:id", (req, res) => {
+  if (!checkAdminKey(req, res)) return;
+
+  const { id } = req.params;
+  const item = db.prepare("SELECT id FROM items WHERE id = ?").get(id);
+  if (!item) {
+    return res.status(404).json({ error: "Produto não encontrado." });
+  }
+
+  db.prepare("DELETE FROM claims WHERE item_id = ?").run(id);
+  db.prepare("DELETE FROM items WHERE id = ?").run(id);
+
+  res.json({ ok: true, id });
 });
 
 const PORT = process.env.PORT || 3000;

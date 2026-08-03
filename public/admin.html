@@ -11,114 +11,327 @@
     --surface:#FFFFFF;
     --text:#2A2724;
     --text-2:#7C7468;
+    --text-3:#A39C8F;
     --border:#E3DED5;
     --accent:#8B7355;
+    --accent-deep:#5F4E38;
     --danger:#B3402A;
     --font-body:'Inter', system-ui, sans-serif;
   }
   *{box-sizing:border-box;}
   body{
     margin:0;
-    min-height:100vh;
-    display:flex;
-    align-items:center;
-    justify-content:center;
     background:var(--bg);
     color:var(--text);
     font-family:var(--font-body);
+    padding:40px 20px 80px;
   }
+  .wrap{max-width:760px;margin:0 auto;}
+  h1{font-size:22px;margin:0 0 6px;}
+  h2{font-size:16px;margin:0 0 4px;}
+  .sub{font-size:13.5px;color:var(--text-2);margin:0 0 24px;}
   .card{
     background:var(--surface);
     border:0.5px solid var(--border);
     border-radius:14px;
-    padding:32px;
-    width:100%;
-    max-width:360px;
+    padding:24px;
+    margin-bottom:24px;
   }
-  h1{font-size:18px;margin:0 0 6px;}
-  p{font-size:13.5px;color:var(--text-2);margin:0 0 20px;line-height:1.5;}
-  input{
+  .card p.hint{font-size:13px;color:var(--text-2);margin:0 0 16px;line-height:1.5;}
+  label{font-size:12.5px;color:var(--text-2);display:block;margin-bottom:6px;}
+  input, select{
     width:100%;
-    padding:11px 14px;
-    border-radius:10px;
+    padding:10px 12px;
+    border-radius:9px;
     border:0.5px solid var(--border);
     font-size:14px;
     margin-bottom:14px;
     font-family:var(--font-body);
+    background:#fff;
+    color:var(--text);
   }
+  .row{display:flex;gap:12px;}
+  .row > div{flex:1;}
   button{
-    width:100%;
-    padding:12px;
+    padding:11px 18px;
     border:none;
-    border-radius:10px;
-    background:var(--danger);
-    color:#fff;
-    font-size:14px;
+    border-radius:9px;
+    font-size:13.5px;
     font-weight:600;
     cursor:pointer;
     font-family:var(--font-body);
   }
   button:disabled{opacity:.6;cursor:not-allowed;}
-  .msg{
-    margin-top:14px;
-    font-size:13.5px;
-    text-align:center;
-  }
+  .btn-primary{background:var(--accent-deep);color:#fff;}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .msg{margin-top:12px;font-size:13.5px;}
   .msg.ok{color:#2E7D32;}
   .msg.error{color:var(--danger);}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th, td{text-align:left;padding:9px 8px;border-bottom:0.5px solid var(--border);}
+  th{color:var(--text-2);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+  td.status-livre{color:var(--text-3);}
+  td.status-escolhido{color:var(--accent-deep);font-weight:500;}
+  .table-wrap{max-height:420px;overflow:auto;}
+  .empty{color:var(--text-3);font-size:13px;padding:12px 0;}
+
+  .master-pass{
+    position:sticky;top:16px;z-index:5;
+  }
 </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Resetar reservas</h1>
-    <p>Isso apaga todas as escolhas de presentes feitas até agora. A lista de itens não é afetada. Ação irreversível.</p>
-    <input type="password" id="pass" placeholder="Senha de administrador" autocomplete="off">
-    <button id="btn">Resetar todas as reservas</button>
-    <div class="msg" id="msg"></div>
+<div class="wrap">
+  <h1>Painel de administração</h1>
+  <p class="sub">Lista de presentes — Bruna &amp; Paulo</p>
+
+  <div class="card master-pass">
+    <label for="pass">Senha de administrador</label>
+    <input type="password" id="pass" placeholder="Digite a senha para liberar as ações abaixo" autocomplete="off">
   </div>
 
-  <script>
-    const btn = document.getElementById("btn");
-    const msg = document.getElementById("msg");
-    const pass = document.getElementById("pass");
+  <div class="card">
+    <h2>Quem escolheu o quê</h2>
+    <p class="hint">Atualiza automaticamente ao abrir a página.</p>
+    <div class="table-wrap">
+      <table id="claimsTable">
+        <thead>
+          <tr><th>Presente</th><th>Categoria</th><th>Convidado</th><th>Data</th></tr>
+        </thead>
+        <tbody id="claimsBody"></tbody>
+      </table>
+      <div class="empty" id="claimsEmpty" style="display:none;">Nenhum dado ainda.</div>
+    </div>
+  </div>
 
-    btn.addEventListener("click", async () => {
-      const key = pass.value.trim();
-      if (!key) {
-        msg.textContent = "Digite a senha.";
-        msg.className = "msg error";
-        return;
-      }
-      if (!confirm("Tem certeza? Isso vai apagar TODAS as reservas feitas até agora.")) {
-        return;
-      }
+  <div class="card">
+    <h2>Adicionar produto</h2>
+    <p class="hint">Escolha uma categoria já existente ou digite uma nova.</p>
+    <label for="newName">Nome do produto</label>
+    <input type="text" id="newName" placeholder="Ex: Jogo de facas">
+    <label for="newCategory">Categoria</label>
+    <input type="text" id="newCategory" list="categoryList" placeholder="Ex: Panelas e preparo">
+    <datalist id="categoryList"></datalist>
+    <button class="btn-primary" id="addBtn">Adicionar produto</button>
+    <div class="msg" id="addMsg"></div>
+  </div>
 
-      btn.disabled = true;
-      msg.textContent = "Resetando...";
-      msg.className = "msg";
+  <div class="card">
+    <h2>Remover produto</h2>
+    <p class="hint">Isso também apaga a reserva desse produto, se existir. Ação irreversível.</p>
+    <label for="removeSelect">Produto</label>
+    <select id="removeSelect"></select>
+    <button class="btn-danger" id="removeBtn">Remover produto</button>
+    <div class="msg" id="removeMsg"></div>
+  </div>
 
-      try {
-        const res = await fetch("/api/admin/reset-claims", {
-          method: "POST",
-          headers: { "x-admin-key": key }
-        });
-        const data = await res.json();
+  <div class="card">
+    <h2>Resetar reservas</h2>
+    <p class="hint">Apaga todas as escolhas de presentes feitas até agora. A lista de produtos não é afetada. Ação irreversível.</p>
+    <button class="btn-danger" id="resetBtn">Resetar todas as reservas</button>
+    <div class="msg" id="resetMsg"></div>
+  </div>
+</div>
 
-        if (res.ok) {
-          msg.textContent = `Pronto! ${data.removed} reserva(s) removida(s).`;
-          msg.className = "msg ok";
-          pass.value = "";
-        } else {
-          msg.textContent = data.error || "Não foi possível resetar.";
-          msg.className = "msg error";
-        }
-      } catch (err) {
-        msg.textContent = "Erro de conexão. Tente novamente.";
-        msg.className = "msg error";
-      } finally {
-        btn.disabled = false;
-      }
+<script>
+  const passInput = document.getElementById("pass");
+
+  function getKey() {
+    return passInput.value.trim();
+  }
+
+  function requireKey() {
+    const key = getKey();
+    if (!key) {
+      alert("Digite a senha de administrador no campo do topo primeiro.");
+      return null;
+    }
+    return key;
+  }
+
+  async function loadGifts() {
+    const res = await fetch("/api/gifts");
+    const data = await res.json();
+    return data.gifts || [];
+  }
+
+  function renderClaimsTable(gifts) {
+    const body = document.getElementById("claimsBody");
+    const empty = document.getElementById("claimsEmpty");
+    body.innerHTML = "";
+
+    if (gifts.length === 0) {
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    gifts.forEach((g) => {
+      const tr = document.createElement("tr");
+      const dateStr = g.claimedAt
+        ? new Date(g.claimedAt).toLocaleString("pt-BR")
+        : "";
+      tr.innerHTML = `
+        <td>${g.name}</td>
+        <td>${g.category}</td>
+        <td class="${g.claimedBy ? "status-escolhido" : "status-livre"}">${g.claimedBy || "Disponível"}</td>
+        <td>${dateStr}</td>
+      `;
+      body.appendChild(tr);
     });
-  </script>
+  }
+
+  function renderRemoveSelect(gifts) {
+    const select = document.getElementById("removeSelect");
+    select.innerHTML = "";
+    gifts.forEach((g) => {
+      const opt = document.createElement("option");
+      opt.value = g.id;
+      opt.textContent = `${g.name} (${g.category})`;
+      select.appendChild(opt);
+    });
+  }
+
+  async function loadCategories() {
+    const key = getKey();
+    if (!key) return;
+    try {
+      const res = await fetch("/api/admin/categories", {
+        headers: { "x-admin-key": key }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = document.getElementById("categoryList");
+      list.innerHTML = "";
+      (data.categories || []).forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        list.appendChild(opt);
+      });
+    } catch (err) { /* silencioso */ }
+  }
+
+  async function refreshAll() {
+    const gifts = await loadGifts();
+    renderClaimsTable(gifts);
+    renderRemoveSelect(gifts);
+  }
+
+  refreshAll();
+  passInput.addEventListener("change", loadCategories);
+
+  // Resetar reservas
+  document.getElementById("resetBtn").addEventListener("click", async () => {
+    const key = requireKey();
+    if (!key) return;
+    if (!confirm("Tem certeza? Isso vai apagar TODAS as reservas feitas até agora.")) return;
+
+    const msg = document.getElementById("resetMsg");
+    msg.textContent = "Resetando...";
+    msg.className = "msg";
+
+    try {
+      const res = await fetch("/api/admin/reset-claims", {
+        method: "POST",
+        headers: { "x-admin-key": key }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.textContent = `Pronto! ${data.removed} reserva(s) removida(s).`;
+        msg.className = "msg ok";
+        refreshAll();
+      } else {
+        msg.textContent = data.error || "Não foi possível resetar.";
+        msg.className = "msg error";
+      }
+    } catch (err) {
+      msg.textContent = "Erro de conexão.";
+      msg.className = "msg error";
+    }
+  });
+
+  // Adicionar produto
+  document.getElementById("addBtn").addEventListener("click", async () => {
+    const key = requireKey();
+    if (!key) return;
+
+    const name = document.getElementById("newName").value.trim();
+    const category = document.getElementById("newCategory").value.trim();
+    const msg = document.getElementById("addMsg");
+
+    if (!name || !category) {
+      msg.textContent = "Preencha nome e categoria.";
+      msg.className = "msg error";
+      return;
+    }
+
+    msg.textContent = "Adicionando...";
+    msg.className = "msg";
+
+    try {
+      const res = await fetch("/api/admin/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-key": key },
+        body: JSON.stringify({ name, category })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.textContent = `"${data.name}" adicionado em "${data.category}".`;
+        msg.className = "msg ok";
+        document.getElementById("newName").value = "";
+        document.getElementById("newCategory").value = "";
+        refreshAll();
+        loadCategories();
+      } else {
+        msg.textContent = data.error || "Não foi possível adicionar.";
+        msg.className = "msg error";
+      }
+    } catch (err) {
+      msg.textContent = "Erro de conexão.";
+      msg.className = "msg error";
+    }
+  });
+
+  // Remover produto
+  document.getElementById("removeBtn").addEventListener("click", async () => {
+    const key = requireKey();
+    if (!key) return;
+
+    const select = document.getElementById("removeSelect");
+    const id = select.value;
+    const label = select.options[select.selectedIndex]?.textContent || id;
+    const msg = document.getElementById("removeMsg");
+
+    if (!id) {
+      msg.textContent = "Nenhum produto selecionado.";
+      msg.className = "msg error";
+      return;
+    }
+    if (!confirm(`Remover "${label}"? Isso também apaga a reserva, se houver.`)) return;
+
+    msg.textContent = "Removendo...";
+    msg.className = "msg";
+
+    try {
+      const res = await fetch(`/api/admin/items/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { "x-admin-key": key }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        msg.textContent = `Removido com sucesso.`;
+        msg.className = "msg ok";
+        refreshAll();
+      } else {
+        msg.textContent = data.error || "Não foi possível remover.";
+        msg.className = "msg error";
+      }
+    } catch (err) {
+      msg.textContent = "Erro de conexão.";
+      msg.className = "msg error";
+    }
+  });
+</script>
 </body>
 </html>
