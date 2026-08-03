@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | Lista de Presentes</title>
+<style>
+  :root{
+    --bg:#F5F3EF;
+    --surface:#FFFFFF;
+    --text:#2A2724;
+    --text-2:#7C7468;
+    --border:#E3DED5;
+    --accent:#8B7355;
+    --danger:#B3402A;
+    --font-body:'Inter', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+  }
+  .card{
+    background:var(--surface);
+    border:0.5px solid var(--border);
+    border-radius:14px;
+    padding:32px;
+    width:100%;
+    max-width:360px;
+  }
+  h1{font-size:18px;margin:0 0 6px;}
+  p{font-size:13.5px;color:var(--text-2);margin:0 0 20px;line-height:1.5;}
+  input{
+    width:100%;
+    padding:11px 14px;
+    border-radius:10px;
+    border:0.5px solid var(--border);
+    font-size:14px;
+    margin-bottom:14px;
+    font-family:var(--font-body);
+  }
+  button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:var(--danger);
+    color:#fff;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:var(--font-body);
+  }
+  button:disabled{opacity:.6;cursor:not-allowed;}
+  .msg{
+    margin-top:14px;
+    font-size:13.5px;
+    text-align:center;
+  }
+  .msg.ok{color:#2E7D32;}
+  .msg.error{color:var(--danger);}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Resetar reservas</h1>
+    <p>Isso apaga todas as escolhas de presentes feitas até agora. A lista de itens não é afetada. Ação irreversível.</p>
+    <input type="password" id="pass" placeholder="Senha de administrador" autocomplete="off">
+    <button id="btn">Resetar todas as reservas</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("btn");
+    const msg = document.getElementById("msg");
+    const pass = document.getElementById("pass");
+
+    btn.addEventListener("click", async () => {
+      const key = pass.value.trim();
+      if (!key) {
+        msg.textContent = "Digite a senha.";
+        msg.className = "msg error";
+        return;
+      }
+      if (!confirm("Tem certeza? Isso vai apagar TODAS as reservas feitas até agora.")) {
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = "Resetando...";
+      msg.className = "msg";
+
+      try {
+        const res = await fetch("/api/admin/reset-claims", {
+          method: "POST",
+          headers: { "x-admin-key": key }
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.textContent = `Pronto! ${data.removed} reserva(s) removida(s).`;
+          msg.className = "msg ok";
+          pass.value = "";
+        } else {
+          msg.textContent = data.error || "Não foi possível resetar.";
+          msg.className = "msg error";
+        }
+      } catch (err) {
+        msg.textContent = "Erro de conexão. Tente novamente.";
+        msg.className = "msg error";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

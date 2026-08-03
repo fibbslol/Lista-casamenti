@@ -30,6 +30,17 @@ db.exec(`
   );
 `);
 
+// Reset de reservas controlado por variável de ambiente — roda no máximo UMA vez.
+// Para usar: no painel do Render, defina RESET_CLAIMS_ON_BOOT=true e reimplante.
+// Depois disso, mesmo que a variável continue "true", o reset NÃO roda de novo,
+// porque um arquivo de controle (reset.done) é criado após a primeira execução.
+const resetMarkerPath = path.join(dataDir, "reset.done");
+if (process.env.RESET_CLAIMS_ON_BOOT === "true" && !fs.existsSync(resetMarkerPath)) {
+  const removed = db.prepare("DELETE FROM claims").run().changes;
+  fs.writeFileSync(resetMarkerPath, new Date().toISOString());
+  console.log(`RESET_CLAIMS_ON_BOOT ativo: ${removed} reserva(s) removida(s). Este reset não vai se repetir.`);
+}
+
 const ITEMS = [
   ["aparelho_jantar_completo", "Aparelho de jantar completo", "Mesa posta"],
   ["pratos_fundos", "Jogo de pratos fundos", "Mesa posta"],
@@ -200,6 +211,23 @@ app.post("/api/claim", (req, res) => {
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
+});
+
+// Reset de todas as reservas (mantém a lista de presentes intacta).
+// Usado pela página escondida /admin.html — exige a senha em ADMIN_KEY.
+app.post("/api/admin/reset-claims", (req, res) => {
+  const providedKey = (req.headers["x-admin-key"] || "").trim();
+  const adminKey = process.env.ADMIN_KEY;
+
+  if (!adminKey) {
+    return res.status(500).json({ error: "ADMIN_KEY não configurada no servidor." });
+  }
+  if (providedKey !== adminKey) {
+    return res.status(401).json({ error: "Senha incorreta." });
+  }
+
+  const removed = db.prepare("DELETE FROM claims").run().changes;
+  res.json({ ok: true, removed });
 });
 
 const PORT = process.env.PORT || 3000;
