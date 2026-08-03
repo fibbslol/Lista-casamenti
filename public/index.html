@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bruna & Paulo | Lista de Presentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F3EF;
+    --surface:#FFFFFF;
+    --text:#2A2724;
+    --text-2:#7C7468;
+    --text-3:#A39C8F;
+    --border:#E3DED5;
+    --border-strong:#D3CCBF;
+    --accent:#8B7355;
+    --accent-deep:#5F4E38;
+    --claimed-bg:#EFEAE1;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:56px 24px 96px;}
+
+  .hero{text-align:center;margin-bottom:8px;}
+  .hero .eyebrow{
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-2);margin-bottom:18px;
+  }
+  .hero h1{
+    font-family:var(--font-display);
+    font-style:italic;
+    font-weight:400;
+    font-size:56px;
+    line-height:1.05;
+    margin:0 0 14px;
+    color:var(--text);
+  }
+  .hero p{
+    color:var(--text-2);
+    font-size:15px;
+    max-width:520px;
+    margin:0 auto;
+    line-height:1.6;
+  }
+  .rule{
+    width:56px;height:1px;background:var(--border-strong);
+    margin:28px auto;
+  }
+
+  .progress-card{
+    background:var(--surface);
+    border:0.5px solid var(--border);
+    border-radius:14px;
+    padding:20px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin:36px 0 32px;
+  }
+  .progress-text{font-size:14px;color:var(--text-2);}
+  .progress-text b{color:var(--text);font-weight:500;}
+  .progress-track{
+    flex:1;max-width:220px;height:4px;background:var(--claimed-bg);
+    border-radius:2px;overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;background:var(--accent);border-radius:2px;
+    transition:width .4s ease;
+  }
+
+  .controls{
+    display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap;
+  }
+  #search{
+    flex:1;min-width:180px;
+    padding:11px 14px;border-radius:10px;
+    border:0.5px solid var(--border-strong);
+    background:var(--surface);
+    font-family:var(--font-body);font-size:14px;color:var(--text);
+    outline:none;
+  }
+  #search:focus{border-color:var(--accent);}
+  #search::placeholder{color:var(--text-3);}
+
+  .nav-chips{
+    display:flex;gap:8px;flex-wrap:wrap;margin-bottom:40px;
+  }
+  .chip{
+    font-size:12.5px;color:var(--text-2);
+    border:0.5px solid var(--border);
+    background:var(--surface);
+    padding:7px 13px;border-radius:20px;
+    cursor:pointer;white-space:nowrap;
+    font-family:var(--font-body);
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent-deep);}
+
+  .category{margin-bottom:44px;}
+  .category-head{
+    display:flex;align-items:baseline;gap:12px;
+    margin-bottom:16px;padding-bottom:10px;
+    border-bottom:0.5px solid var(--border);
+  }
+  .category-head h2{
+    font-family:var(--font-display);font-weight:500;font-style:normal;
+    font-size:19px;margin:0;color:var(--text);
+  }
+  .category-head span{font-size:12.5px;color:var(--text-3);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));
+    gap:12px;
+  }
+  .item{
+    background:var(--surface);
+    border:0.5px solid var(--border);
+    border-radius:12px;
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    transition:border-color .15s ease;
+  }
+  .item.taken{
+    background:var(--claimed-bg);
+    border-color:var(--border);
+  }
+  .item-name{font-size:14.5px;font-weight:500;color:var(--text);}
+  .item-status{font-size:12.5px;color:var(--text-3);}
+  .item.taken .item-status{color:var(--accent-deep);}
+
+  .btn-choose{
+    align-self:flex-start;
+    font-family:var(--font-body);font-size:13px;font-weight:500;
+    color:var(--accent-deep);
+    background:transparent;
+    border:0.5px solid var(--border-strong);
+    padding:7px 14px;border-radius:8px;
+    cursor:pointer;
+    transition:background .15s ease, border-color .15s ease;
+  }
+  .btn-choose:hover{background:var(--bg);border-color:var(--accent);}
+  .btn-choose:disabled{
+    opacity:1;cursor:default;
+    border-color:transparent;background:transparent;
+    color:var(--accent-deep);font-weight:500;padding:7px 0;
+  }
+
+  .hidden{display:none !important;}
+  .empty-msg, .loading-msg, .error-msg{
+    text-align:center;color:var(--text-3);font-size:14px;
+    padding:40px 0;
+  }
+  .error-msg{color:#A34B3C;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(42,39,36,0.35);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;padding:20px;
+  }
+  .modal{
+    background:var(--surface);border-radius:14px;
+    padding:28px 26px;max-width:360px;width:100%;
+    border:0.5px solid var(--border);
+  }
+  .modal h3{
+    font-family:var(--font-display);font-weight:500;font-style:normal;
+    font-size:18px;margin:0 0 6px;color:var(--text);
+  }
+  .modal p{font-size:13.5px;color:var(--text-2);margin:0 0 16px;line-height:1.5;}
+  .modal input{
+    width:100%;padding:11px 13px;border-radius:9px;
+    border:0.5px solid var(--border-strong);
+    font-family:var(--font-body);font-size:14px;color:var(--text);
+    outline:none;margin-bottom:8px;
+  }
+  .modal input:focus{border-color:var(--accent);}
+  .modal-error{font-size:12.5px;color:#A34B3C;margin-bottom:8px;min-height:16px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px;}
+  .modal-actions button{
+    font-family:var(--font-body);font-size:13.5px;font-weight:500;
+    padding:9px 16px;border-radius:8px;cursor:pointer;border:none;
+  }
+  .btn-cancel{background:transparent;color:var(--text-2);}
+  .btn-confirm{background:var(--accent-deep);color:#fff;}
+  .btn-confirm:disabled{opacity:.4;cursor:default;}
+
+  .footer-note{
+    text-align:center;color:var(--text-3);font-size:12.5px;
+    margin-top:48px;line-height:1.6;
+  }
+
+  @media (max-width:520px){
+    .hero h1{font-size:40px;}
+    .progress-card{flex-direction:column;align-items:stretch;text-align:center;}
+    .progress-track{max-width:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Lista de presentes</div>
+    <h1>Bruna &amp; Paulo</h1>
+    <p>Escolha um presente com carinho. Assim que alguém seleciona um item, ele fica reservado — assim ninguém repete o mesmo presente.</p>
+  </div>
+
+  <div class="rule"></div>
+
+  <div class="progress-card">
+    <div class="progress-text"><b id="claimed-count">0</b> de <span id="total-count">0</span> presentes já escolhidos</div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Buscar um presente...">
+  </div>
+
+  <div class="nav-chips" id="nav-chips"></div>
+
+  <div class="loading-msg" id="loading-msg">Carregando lista...</div>
+  <div class="error-msg hidden" id="error-msg">Não foi possível carregar a lista agora. Tente atualizar a página.</div>
+  <div id="categories"></div>
+  <div class="empty-msg hidden" id="empty-msg">Nenhum presente encontrado com esse termo.</div>
+
+  <div class="footer-note">Com carinho, Bruna &amp; Paulo. Obrigado por fazer parte desse dia. 🤍</div>
+</div>
+
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-item-name">Presente</h3>
+    <p>Digite seu nome para reservar este presente. Os outros convidados verão que ele já foi escolhido.</p>
+    <input type="text" id="guest-name" placeholder="Seu nome" maxlength="60">
+    <div class="modal-error" id="modal-error"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="btn-cancel">Cancelar</button>
+      <button class="btn-confirm" id="btn-confirm" disabled>Confirmar escolha</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let gifts = [];
+let pendingItemId = null;
+let pendingItemName = null;
+
+function slugify(str){
+  return str.toLowerCase();
+}
+
+async function fetchGifts(){
+  const res = await fetch("/api/gifts");
+  if(!res.ok) throw new Error("Falha ao buscar presentes");
+  const data = await res.json();
+  return data.gifts;
+}
+
+async function loadAndRender(){
+  try{
+    gifts = await fetchGifts();
+    document.getElementById("loading-msg").classList.add("hidden");
+    document.getElementById("error-msg").classList.add("hidden");
+    render();
+  }catch(e){
+    document.getElementById("loading-msg").classList.add("hidden");
+    document.getElementById("error-msg").classList.remove("hidden");
+  }
+}
+
+function render(){
+  const categoriesEl = document.getElementById("categories");
+  const navChipsEl = document.getElementById("nav-chips");
+  const searchTerm = document.getElementById("search").value.trim().toLowerCase();
+
+  categoriesEl.innerHTML = "";
+  navChipsEl.innerHTML = "";
+
+  const cats = [...new Set(gifts.map(i => i.category))];
+  let visibleCount = 0;
+
+  cats.forEach(cat => {
+    const catItems = gifts.filter(i => i.category === cat && i.name.toLowerCase().includes(searchTerm));
+    if(catItems.length === 0) return;
+
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = cat;
+    chip.onclick = () => {
+      const el = document.getElementById("cat-" + slugify(cat).replace(/\s/g,"-"));
+      if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
+    };
+    navChipsEl.appendChild(chip);
+
+    const section = document.createElement("div");
+    section.className = "category";
+    section.id = "cat-" + slugify(cat).replace(/\s/g,"-");
+
+    const head = document.createElement("div");
+    head.className = "category-head";
+    head.innerHTML = `<h2>${cat}</h2><span>${catItems.length} ${catItems.length === 1 ? "item" : "itens"}</span>`;
+    section.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "grid";
+
+    catItems.forEach(item => {
+      visibleCount++;
+      const card = document.createElement("div");
+      card.className = "item" + (item.claimedBy ? " taken" : "");
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "item-name";
+      nameEl.textContent = item.name;
+      card.appendChild(nameEl);
+
+      const statusEl = document.createElement("div");
+      statusEl.className = "item-status";
+      statusEl.textContent = item.claimedBy ? `Escolhido por ${item.claimedBy}` : "Disponível";
+      card.appendChild(statusEl);
+
+      const btn = document.createElement("button");
+      btn.className = "btn-choose";
+      if(item.claimedBy){
+        btn.textContent = "Já escolhido";
+        btn.disabled = true;
+      }else{
+        btn.textContent = "Escolher este presente";
+        btn.onclick = () => openModal(item.id, item.name);
+      }
+      card.appendChild(btn);
+
+      grid.appendChild(card);
+    });
+
+    section.appendChild(grid);
+    categoriesEl.appendChild(section);
+  });
+
+  document.getElementById("empty-msg").classList.toggle("hidden", visibleCount > 0);
+
+  const total = gifts.length;
+  const claimedCount = gifts.filter(g => g.claimedBy).length;
+  document.getElementById("total-count").textContent = total;
+  document.getElementById("claimed-count").textContent = claimedCount;
+  document.getElementById("progress-fill").style.width = (total ? (claimedCount/total*100) : 0) + "%";
+}
+
+function openModal(itemId, itemName){
+  pendingItemId = itemId;
+  pendingItemName = itemName;
+  document.getElementById("modal-item-name").textContent = itemName;
+  document.getElementById("guest-name").value = "";
+  document.getElementById("modal-error").textContent = "";
+  document.getElementById("btn-confirm").disabled = true;
+  document.getElementById("modal-overlay").classList.remove("hidden");
+  setTimeout(() => document.getElementById("guest-name").focus(), 50);
+}
+
+function closeModal(){
+  document.getElementById("modal-overlay").classList.add("hidden");
+  pendingItemId = null;
+  pendingItemName = null;
+}
+
+document.getElementById("guest-name").addEventListener("input", (e) => {
+  document.getElementById("btn-confirm").disabled = e.target.value.trim().length === 0;
+});
+
+document.getElementById("btn-cancel").addEventListener("click", closeModal);
+
+document.getElementById("btn-confirm").addEventListener("click", async () => {
+  const name = document.getElementById("guest-name").value.trim();
+  if(!name || !pendingItemId) return;
+
+  const confirmBtn = document.getElementById("btn-confirm");
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = "Salvando...";
+
+  try{
+    const res = await fetch("/api/claim", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({item_id: pendingItemId, guest_name: name})
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      document.getElementById("modal-error").textContent =
+        data.claimedBy ? `Já foi escolhido por ${data.claimedBy}.` : (data.error || "Não foi possível reservar.");
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Confirmar escolha";
+      await loadAndRender();
+      return;
+    }
+
+    closeModal();
+    await loadAndRender();
+  }catch(e){
+    document.getElementById("modal-error").textContent = "Erro de conexão. Tente novamente.";
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = "Confirmar escolha";
+  }
+});
+
+document.getElementById("modal-overlay").addEventListener("click", (e) => {
+  if(e.target.id === "modal-overlay") closeModal();
+});
+
+document.getElementById("search").addEventListener("input", render);
+
+loadAndRender();
+setInterval(loadAndRender, 15000);
+</script>
+</body>
+</html>
